@@ -27,7 +27,7 @@ jobs:
       - run: pip install "${{ matrix.z3 }}" ruff==0.17.8 -e ".[test]"
       - run: ruff check . && ruff format --check .
       - name: Tests, with random rulesets compared with the kernel
-        run: sudo --preserve-env=RAMPARTPROOF_ROUNDS,RAMPARTPROOF_REQUIRE_KERNEL "$(which python)" -m pytest -q
+        run: sudo --preserve-env=RAMPARTPROOF_ROUNDS,RAMPARTPROOF_REQUIRE_KERNEL "$(which python)" -m pytest -q -rP
         env:
           RAMPARTPROOF_ROUNDS: "25"
           RAMPARTPROOF_REQUIRE_KERNEL: "1"

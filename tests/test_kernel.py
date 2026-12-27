@@ -90,17 +90,17 @@ def test_random_packets_meet_the_predicted_verdict(tmp_path, path, seed):
         seen = kernel.observe(kernel.modelled(ruleset.source), list(INTERFACES), path, packets)
     except kernel.RefusedByNft as error:
         pytest.skip(f"nft cannot load its own listing back: {error}")
-    prediction, compared = Prediction(ruleset, path), 0
+    prediction, compared = Prediction(ruleset, path), dict.fromkeys(FAMILIES, 0)
     for packet, result in zip(packets, seen, strict=True):
         if result["verdict"] is None:
             continue
         # Without a state the packet was dropped before connection tracking, where no rule can read it.
         predicted = prediction.verdict(packet, result["state"] or "new")
         if predicted:
-            compared += 1
+            compared[packet["family"]] += 1
             assert predicted == result["verdict"], (packet, result)
-    print(f"compared {compared} packets")
-    assert compared > PACKETS // 2, seen
+    print(f"compared packets by family: {compared}")
+    assert sum(compared.values()) > PACKETS // 2 and all(compared.values()), seen
 
 
 @pytest.mark.parametrize("path", ["input", "forward", "output"])
