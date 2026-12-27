@@ -15,7 +15,7 @@ from rampartproof import RampartError, kernel
 from rampartproof.engine import Evaluation, interface_patterns
 from rampartproof.packet import CT_STATES, PORT_PROTOCOLS, Interfaces, Packet
 from rampartproof.query import ask
-from rampartproof.ruleset import load
+from rampartproof.ruleset import load, separate_network
 
 ROUNDS = int(os.environ.get("RAMPARTPROOF_ROUNDS", "12"))
 START = int(os.environ.get("RAMPARTPROOF_START", "0"))
@@ -25,7 +25,7 @@ PACKETS = 40
 def _possible() -> bool:
     if not all(map(shutil.which, ("nft", "ip", "unshare"))):
         return False
-    command = ["unshare", "-rn", "nft", "add", "table", "inet", "x"]
+    command = [*separate_network(), "nft", "add", "table", "inet", "x"]
     return subprocess.run(command, capture_output=True).returncode == 0
 
 

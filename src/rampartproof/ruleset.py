@@ -2,6 +2,7 @@
 
 import json
 import logging
+import os
 import shutil
 import subprocess
 from dataclasses import dataclass, field
@@ -71,6 +72,15 @@ def load(path: str) -> Ruleset:
         raise RampartError(f"{path} is not a ruleset listing; save one with: nft -j list ruleset") from error
 
 
+def separate_network() -> list[str]:
+    """The command prefix that runs a program in a network namespace of its own.
+
+    Root goes without a user namespace, because inside one it cannot read other users' files."""
+    if os.geteuid() == 0 and subprocess.run(["unshare", "-n", "true"], capture_output=True).returncode == 0:
+        return ["unshare", "-n"]
+    return ["unshare", "-rn"]
+
+
 def _list_script(file: Path) -> str:
     for tool in ("nft", "unshare"):
         if not shutil.which(tool):
@@ -80,7 +90,7 @@ def _list_script(file: Path) -> str:
             )
     log.info("loading %s with nft in a separate network namespace", file)
     command = 'nft -f "$1" && nft -j -s list ruleset'
-    arguments = ["unshare", "-rn", "sh", "-c", command, "sh", str(file.resolve())]
+    arguments = [*separate_network(), "sh", "-c", command, "sh", str(file.resolve())]
     try:
         result = subprocess.run(arguments, capture_output=True, text=True, timeout=120)
     except subprocess.TimeoutExpired as error:

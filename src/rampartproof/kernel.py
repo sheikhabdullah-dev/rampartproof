@@ -1,6 +1,6 @@
 """Send real packets through a ruleset in a throwaway network namespace and watch what happens.
 
-`observe` starts this module again under `unshare -rn`. That child has its own network stack, so the
+`observe` starts this module again under `unshare`. That child has its own network stack, so the
 machine's interfaces, addresses and firewall are never touched. It needs nft, ip and unshare.
 """
 
@@ -18,7 +18,7 @@ from pathlib import Path
 from rampartproof import RampartError
 from rampartproof.engine import interface_patterns
 from rampartproof.packet import CT_STATES, ICMP, ICMPV6, TCP, UDP
-from rampartproof.ruleset import HOOKS, MODELLED_FAMILIES, Ruleset
+from rampartproof.ruleset import HOOKS, MODELLED_FAMILIES, Ruleset, separate_network
 
 log = logging.getLogger(__name__)
 TABLE = "rampartproof_probe"
@@ -54,7 +54,7 @@ def _child(objects: list, interfaces: list[str], path: str, packets: list[dict])
     job = json.dumps({"objects": objects, "interfaces": interfaces, "path": path, "packets": packets})
     source = str(Path(__file__).resolve().parent.parent)
     start = "import sys; sys.path.insert(0, sys.argv[1]); from rampartproof.kernel import run; run()"
-    command = ["unshare", "-rn", sys.executable, "-c", start, source]
+    command = [*separate_network(), sys.executable, "-c", start, source]
     limit = 60 + len(packets)
     try:
         result = subprocess.run(command, input=job, capture_output=True, text=True, timeout=limit)
