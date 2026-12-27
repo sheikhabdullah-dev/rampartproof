@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { python: "3.11", z3: "z3-solver==4.12.6.0" }
+          - { python: "3.13", z3: "z3-solver" }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: sudo apt-get update && sudo apt-get install -y nftables iproute2
+      - run: pip install "${{ matrix.z3 }}" ruff==0.17.8 -e ".[test]"
+      - run: ruff check . && ruff format --check .
+      - name: Tests, with random rulesets compared with the kernel
+        run: sudo --preserve-env=RAMPARTPROOF_ROUNDS,RAMPARTPROOF_REQUIRE_KERNEL "$(which python)" -m pytest -q
+        env:
+          RAMPARTPROOF_ROUNDS: "25"
+          RAMPARTPROOF_REQUIRE_KERNEL: "1"
+      - name: README examples
+        run: |
+          python -m rampartproof check examples/before.nft examples/policy.toml --json > /dev/null || sudo "$(which python)" -m rampartproof check examples/before.nft examples/policy.toml
+          sudo "$(which python)" -m rampartproof diff examples/before.nft examples/after.nft --confirm | tee diff.txt || test ${PIPESTATUS[0]} -eq 1
+          grep -q "kernel   agrees" diff.txt

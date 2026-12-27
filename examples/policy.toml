@@ -1,0 +1,22 @@
+# What this server's firewall must always do. Every entry is proved for all packets it describes.
+
+[[expect]]
+name = "the web server is reachable"
+verdict = "allow"
+proto = "tcp"
+dport = [80, 443]
+state = "new"
+
+[[expect]]
+name = "only the admin network can open ssh"
+verdict = "block"
+proto = "tcp"
+dport = 22
+saddr = "!10.20.0.0/24"
+state = "new"
+iif = "!lo"
+
+[[expect]]
+name = "nothing is routed through this server"
+path = "forward"
+verdict = "block"
